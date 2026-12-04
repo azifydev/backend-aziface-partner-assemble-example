@@ -1,15 +1,12 @@
 # syntax=docker/dockerfile:1
-# Prisma usa o engine debian-openssl-3.0.x (binaryTargets = native), por isso bookworm-slim e nao alpine.
-ARG NODE_IMAGE=node:22.23.4-bookworm-slim
+ARG NODE_IMAGE=node:22.23.5-alpine3.24
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     LEFTHOOK=0 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/* \
+RUN apk add --no-cache openssl \
   && corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -25,9 +22,9 @@ RUN pnpm install --prod --frozen-lockfile \
   && pnpm exec prisma generate
 
 FROM ${NODE_IMAGE}
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+# npm, corepack and yarn are not used at runtime; dropping them removes the CVEs they bundle.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
     NODE_USE_ENV_PROXY=1 \
     PORT=3000 \
