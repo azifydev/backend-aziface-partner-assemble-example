@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM azifyapps.azurecr.io/base/node-build:22-azsec.1 AS base
+FROM azifyapps.azurecr.io/base/node-build:22-azsec.2 AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     LEFTHOOK=0 \
@@ -17,7 +17,7 @@ COPY prisma ./prisma
 RUN pnpm install --prod --frozen-lockfile \
   && pnpm exec prisma generate
 
-FROM azifyapps.azurecr.io/base/node:22-azsec.1
+FROM azifyapps.azurecr.io/base/node:22-azsec.2
 ENV PORT=3000 \
     SWAGGER_DOCS_PATH=/tmp/swagger
 COPY --chown=node:node package.json ./
